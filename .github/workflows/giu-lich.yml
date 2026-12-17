@@ -1,0 +1,25 @@
+# GitHub tự tắt lịch chạy (cron) của repo public nếu repo không có thay đổi nào trong 60 ngày.
+# Workflow này mỗi tháng gọi API "bật lại" cho lịch vẽ ảnh và cho chính nó,
+# việc này đặt lại bộ đếm 60 ngày mà không cần sửa code hay tạo commit.
+name: Giu lich chay
+
+on:
+  schedule:
+    - cron: '0 3 1 * *'     # 10:00 sáng ngày 1 hằng tháng (giờ VN)
+  workflow_dispatch: {}
+
+permissions:
+  actions: write
+
+jobs:
+  giu-lich:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Bat lai cac lich chay
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for wf in ve-anh.yml giu-lich.yml; do
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/$wf/enable"
+            echo "Da bat lai $wf"
+          done
