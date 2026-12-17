@@ -42,10 +42,15 @@ _bo_nho = {}
 def phong(kieu, co):
     k = (kieu, co)
     if k not in _bo_nho:
-        if os.path.exists(SF):
+        inter = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts", "Inter.ttf")
+        if os.path.exists(SF) and not os.environ.get("DUNG_INTER"):
             f = ImageFont.truetype(SF, co)
             # trục: Width, Optical Size, GRAD, Weight
             f.set_variation_by_axes([100, max(17, min(96, co / 1.5)), 400, NANG[kieu]])
+        elif os.path.exists(inter):
+            # Máy Ubuntu của GitHub không có SF Pro → dùng Inter (giấy phép OFL, fonts/OFL.txt)
+            f = ImageFont.truetype(inter, co)
+            f.set_variation_by_axes([max(14, min(32, co / 3)), NANG[kieu]])  # trục: Optical size, Weight
         else:
             dam = kieu in ("semibold", "bold")
             f = ImageFont.truetype(next(p for p in DU_PHONG[dam] if os.path.exists(p)), co)
