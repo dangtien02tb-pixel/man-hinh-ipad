@@ -1,0 +1,59 @@
+# Vẽ ảnh dashboard rồi đăng lên GitHub Pages ở một đường dẫn bí mật.
+# Giờ cron là giờ UTC. Việt Nam = UTC + 7.
+#   '5,35 12-16 * * *'  → 19:05, 19:35, … 23:35 giờ VN (30 phút/lần)
+#   '5 17-19 * * *'     → 00:05, 01:05, 02:05 giờ VN (1 tiếng/lần)
+# Chạy lệch 5 phút sau mốc :00/:30 để Mac kịp gửi số Claude mới lên Apps Script.
+# GitHub có thể chạy trễ vài phút so với giờ hẹn, nhất là giờ cao điểm.
+name: Ve anh man hinh iPad
+
+on:
+  schedule:
+    - cron: '5,35 12-16 * * *'
+    - cron: '5 17-19 * * *'
+  workflow_dispatch: {}      # nút "Run workflow" để chạy tay
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  ve-va-dang:
+    runs-on: macos-latest    # macOS có sẵn phông SF Pro, ảnh giống hệt bản demo
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Cai Pillow
+        run: pip install pillow
+
+      - name: Ve anh
+        env:
+          APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
+          APPS_SCRIPT_TOKEN: ${{ secrets.APPS_SCRIPT_TOKEN }}
+          DUONG_DAN_BI_MAT: ${{ secrets.DUONG_DAN_BI_MAT }}
+        run: |
+          if [ -z "$DUONG_DAN_BI_MAT" ]; then echo "Thieu secret DUONG_DAN_BI_MAT"; exit 1; fi
+          mkdir -p "site/$DUONG_DAN_BI_MAT"
+          python render.py --ra "site/$DUONG_DAN_BI_MAT/dashboard.png"
+          cp trang/index.html "site/$DUONG_DAN_BI_MAT/index.html"
+          printf '<!doctype html><meta name="robots" content="noindex"><title>.</title>\n' > site/index.html
+          touch site/.nojekyll
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+          retention-days: 1   # bản nén chứa đường dẫn bí mật, xoá sau 1 ngày
+
+      - uses: actions/deploy-pages@v4
