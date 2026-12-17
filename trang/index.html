@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Màn hình">
+<meta name="robots" content="noindex, nofollow">
+<title>Màn hình</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #fff; overflow: hidden; }
+  img { display: block; width: 100vw; height: 100vh; object-fit: contain; }
+  #loi { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px; font: 14px -apple-system, sans-serif;
+         text-align: center; color: #fff; background: #000; display: none; }
+</style>
+</head>
+<body>
+<img id="anh" src="dashboard.png" alt="">
+<div id="loi">Mất mạng, đang hiện ảnh cũ</div>
+<script>
+  // Tải ảnh mới mỗi 5 phút (ảnh trên GitHub đổi 30 phút/lần). Tải lỗi thì giữ ảnh cũ.
+  var anh = document.getElementById('anh'), loi = document.getElementById('loi');
+  function tai() {
+    var moi = new Image();
+    moi.onload = function () { anh.src = moi.src; loi.style.display = 'none'; };
+    moi.onerror = function () { loi.style.display = 'block'; };
+    moi.src = 'dashboard.png?t=' + Date.now();
+  }
+  setInterval(tai, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) tai(); });
+  // Giữ màn hình sáng (Safari iPadOS 16.4+)
+  async function giuSang() { try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) {} }
+  giuSang();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) giuSang(); });
+  document.addEventListener('touchend', giuSang, { once: true });
+</script>
+</body>
+</html>
