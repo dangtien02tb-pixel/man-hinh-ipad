@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   ve-va-dang:
-    runs-on: macos-latest    # macOS có sẵn phông SF Pro, ảnh giống hệt bản demo
+    runs-on: ubuntu-latest   # máy macOS của GitHub hay kẹt hàng chờ; Ubuntu dùng phông Inter trong fonts/
     environment:
       name: github-pages
     steps:
