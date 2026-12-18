@@ -196,25 +196,58 @@ def khoi_tuan(d, now, tt):
 
 
 # ---------- Khối 3: thanh nhỏ ----------
-def khoi_phu(d, y, now, tt):
-    muc = [("Phiên 5 giờ", tt.get("phien_5h"), doc_gio(tt.get("phien_5h_dat_lai")), ""),
-           ("Claude Duet", tt.get("duet"), doc_gio(tt.get("duet_dat_lai")), "giới hạn 24h")]
+def khoi_phu(d, y, now, tt, job=None):
+    """Trái: phiên 5 giờ. Phải: job brand chưa trả (từ Sheet Booking qua Apps Script)."""
     khe = 70
-    w = (CW - khe * (len(muc) - 1)) / len(muc)
-    for i, (ten, pt, dl, phu) in enumerate(muc):
-        x = M + i * (w + khe)
-        d.text((x, y + 8), ten, font=phong("medium", 48), fill=DEN)
-        viet_phai(d, x + w, y - 12, so_phan_tram(pt), phong("bold", 76), DEN)
-        thanh(d, x, y + 84, w, 38, (pt or 0) / 100, vien=5)
-        if pt is None:
-            ghi = "chưa có số"
-        elif dl:
-            ghi = f"đặt lại {dl:%H:%M}" if dl.date() == now.date() else f"đặt lại {THU[dl.weekday()]} {dl:%H:%M}"
+    w = (CW - khe) / 2
+    # --- Phiên 5 giờ ---
+    x = M
+    pt, dl = tt.get("phien_5h"), doc_gio(tt.get("phien_5h_dat_lai"))
+    d.text((x, y + 8), "Phiên 5 giờ", font=phong("medium", 48), fill=DEN)
+    viet_phai(d, x + w, y - 12, so_phan_tram(pt), phong("bold", 76), DEN)
+    thanh(d, x, y + 84, w, 38, (pt or 0) / 100, vien=5)
+    if pt is None:
+        ghi = "chưa có số"
+    elif dl:
+        ghi = f"đặt lại {dl:%H:%M}" if dl.date() == now.date() else f"đặt lại {THU[dl.weekday()]} {dl:%H:%M}"
+    else:
+        ghi = ""
+    d.text((x, y + 136), ghi, font=phong("regular", 36), fill=XAM)
+    # --- Job brand ---
+    x = M + w + khe
+    d.text((x, y + 8), "Job brand", font=phong("medium", 48), fill=DEN)
+    if not job:
+        viet_phai(d, x + w, y - 12, "—", phong("bold", 76), DEN)
+        thanh(d, x, y + 84, w, 38, 0, vien=5)
+        d.text((x, y + 136), "chưa đọc được Sheet Booking", font=phong("regular", 36), fill=XAM)
+    else:
+        con = job.get("chua_tra") or 0
+        so = phong("bold", 76)
+        nho = phong("regular", 36)
+        chu_con = "chưa trả"
+        rs = rong(d, str(con), so)
+        viet_phai(d, x + w, y - 12, str(con), so, DEN)
+        viet_phai(d, x + w - rs - 14, y + 26, chu_con, nho, XAM_DAM)
+        tong, xong = job.get("tong_thang") or 0, job.get("da_tra_thang") or 0
+        thanh(d, x, y + 84, w, 38, xong / tong if tong else 0, vien=5)
+        g = job.get("gan_nhat")
+        if g:
+            han = date.fromisoformat(g["han"])
+            tre = (now.date() - han).days
+            ten = g.get("san_pham") or g.get("brand") or "job"
+            if tre > 0:
+                dau, f, mau = f"QUÁ HẠN {tre} ngày · ", phong("bold", 36), DEN
+            elif tre == 0:
+                dau, f, mau = "HẠN HÔM NAY · ", phong("bold", 36), DEN
+            else:
+                dau, f, mau = f"hạn {THU[han.weekday()]} {han:%d/%m} · ", nho, XAM_DAM
+            # cắt tên sản phẩm cho vừa ô
+            while ten and rong(d, dau + ten, f) > w:
+                ten = ten[:-2].rstrip() + "…" if len(ten) > 2 else ""
+                ten = ten.replace("……", "…")
+            d.text((x, y + 136), dau + ten, font=f, fill=mau)
         else:
-            ghi = ""
-        if phu:
-            ghi = f"{phu} · {ghi}" if ghi else phu
-        d.text((x, y + 136), ghi, font=phong("regular", 36), fill=XAM)
+            d.text((x, y + 136), f"tháng này đã trả {xong}/{tong}", font=nho, fill=XAM)
     y += 186
     d.rectangle([M, y, W - M, y + 2], fill=XAM_NHAT)
     return y + 26
@@ -379,7 +412,7 @@ def ve(du_lieu, now=None):
 
     khoi_dau(d, claude_luc)
     y = khoi_tuan(d, now, tt)
-    y = khoi_phu(d, y, now, tt)
+    y = khoi_phu(d, y, now, tt, du_lieu.get("job"))
     y = khoi_dong_tien(d, y, du_lieu.get("dong_tien"))
     day = H - 140
     y = khoi_lich(d, y, now, du_lieu.get("lich"), y + int((day - y) * 0.52))
