@@ -197,21 +197,23 @@ def khoi_tuan(d, now, tt):
 
 # ---------- Khối 3: thanh nhỏ ----------
 def khoi_phu(d, y, now, tt):
-    muc = [("Phiên 5 giờ", tt.get("phien_5h"), doc_gio(tt.get("phien_5h_dat_lai"))),
-           ("Tuần này", tt.get("tuan"), doc_gio(tt.get("tuan_dat_lai")))]
+    muc = [("Phiên 5 giờ", tt.get("phien_5h"), doc_gio(tt.get("phien_5h_dat_lai")), ""),
+           ("Claude Duet", tt.get("duet"), doc_gio(tt.get("duet_dat_lai")), "giới hạn 24h")]
     khe = 70
     w = (CW - khe * (len(muc) - 1)) / len(muc)
-    for i, (ten, pt, dl) in enumerate(muc):
+    for i, (ten, pt, dl, phu) in enumerate(muc):
         x = M + i * (w + khe)
         d.text((x, y + 8), ten, font=phong("medium", 48), fill=DEN)
         viet_phai(d, x + w, y - 12, so_phan_tram(pt), phong("bold", 76), DEN)
         thanh(d, x, y + 84, w, 38, (pt or 0) / 100, vien=5)
         if pt is None:
-            ghi = "gói hiện tại chưa có"
+            ghi = "chưa có số"
         elif dl:
             ghi = f"đặt lại {dl:%H:%M}" if dl.date() == now.date() else f"đặt lại {THU[dl.weekday()]} {dl:%H:%M}"
         else:
             ghi = ""
+        if phu:
+            ghi = f"{phu} · {ghi}" if ghi else phu
         d.text((x, y + 136), ghi, font=phong("regular", 36), fill=XAM)
     y += 186
     d.rectangle([M, y, W - M, y + 2], fill=XAM_NHAT)
